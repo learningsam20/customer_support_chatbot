@@ -1,0 +1,45 @@
+{
+  "bug-report-tool-stack": {
+    "Status": "UPDATE_COMPLETE",
+    "Outputs": {
+      "BugReportsTableArn": "arn:aws:dynamodb:us-east-1:426084279197:table/BugReports-6b638440",
+      "LambdaExecutionRoleArn": "arn:aws:iam::426084279197:role/create-bug-report-role-6b638440",
+      "LambdaFunctionArn": "arn:aws:lambda:us-east-1:426084279197:function:create-bug-report-6b638440",
+      "BugReportsTableName": "BugReports-6b638440",
+      "LambdaFunctionName": "create-bug-report-6b638440"
+    }
+  },
+  "bug-report-testing-stack": {
+    "Status": "CREATE_COMPLETE",
+    "Outputs": {
+      "EvalDatasetBucketName": "udacity-agentic-engineer-c1-eval-426084279197",
+      "BedrockEvalRoleArn": "arn:aws:iam::426084279197:role/bedrock-eval-role"
+    }
+  },
+  "bug-report-standout-stack": {
+    "Status": "UPDATE_COMPLETE",
+    "Outputs": {
+      "GuardrailId": "aao2yhdavbrm",
+      "GatewayUrl": "https://support-chatbot-gateway-clwubzvet0.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp",
+      "HarnessArn": "arn:aws:bedrock-agentcore:us-east-1:426084279197:harness/support_chatbot-UyiUGCB6nx",
+      "AgentCoreExecutionRoleArn": "arn:aws:iam::426084279197:role/bug-report-standout-stack-AgentCoreExecutionRole-bA2SoLV7Nvh2",
+      "GatewayTargetId": "G62X7EKJ6M",
+      "KnowledgeBaseId": "SOFDCEJS9U",
+      "GatewayId": "support-chatbot-gateway-clwubzvet0",
+      "GuardrailVersion": "1",
+      "GatewayArn": "arn:aws:bedrock-agentcore:us-east-1:426084279197:gateway/support-chatbot-gateway-clwubzvet0",
+      "GuardrailArn": "arn:aws:bedrock:us-east-1:426084279197:guardrail/aao2yhdavbrm",
+      "FaqKbTargetId": "JYGP6IQR9M",
+      "FaqBucketName": "bug-report-standout-stack-faqbucket-emlfquy7dilw",
+      "KnowledgeBaseArn": "arn:aws:bedrock:us-east-1:426084279197:knowledge-base/SOFDCEJS9U",
+      "HarnessId": "support_chatbot-UyiUGCB6nx",
+      "DataSourceId": "EV4IK4YA2X"
+    }
+  },
+  "bug-report-bootstrap-stack": {
+    "Status": "UPDATE_COMPLETE",
+    "Outputs": {
+      "CloudFormationExecutionRoleArn": "arn:aws:iam::426084279197:role/bug-report-bootstrap-stac-CloudFormationExecutionRo-aCkdlIucdUZy"
+    }
+  }
+}

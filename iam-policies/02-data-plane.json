@@ -1,0 +1,102 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "S3EvalAndFaqBuckets",
+      "Effect": "Allow",
+      "Action": [
+        "s3:CreateBucket",
+        "s3:DeleteBucket",
+        "s3:ListBucket",
+        "s3:GetBucketLocation",
+        "s3:GetBucketPolicy",
+        "s3:PutBucketPolicy",
+        "s3:DeleteBucketPolicy",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:PutEncryptionConfiguration",
+        "s3:GetEncryptionConfiguration",
+        "s3:PutBucketTagging",
+        "s3:GetBucketTagging",
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:AbortMultipartUpload"
+      ],
+      "Resource": [
+        "arn:aws:s3:::udacity-agentic-engineer-c1-eval-426084279197",
+        "arn:aws:s3:::udacity-agentic-engineer-c1-eval-426084279197/*",
+        "arn:aws:s3:::bug-report-standout-stack-*",
+        "arn:aws:s3:::bug-report-standout-stack-*/*"
+      ]
+    },
+    {
+      "Sid": "LambdaBugReportFunction",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:CreateFunction",
+        "lambda:DeleteFunction",
+        "lambda:GetFunction",
+        "lambda:GetFunctionConfiguration",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration",
+        "lambda:AddPermission",
+        "lambda:RemovePermission",
+        "lambda:GetPolicy",
+        "lambda:InvokeFunction",
+        "lambda:ListTags",
+        "lambda:TagResource",
+        "lambda:UntagResource"
+      ],
+      "Resource": "arn:aws:lambda:us-east-1:426084279197:function:create-bug-report-*"
+    },
+    {
+      "Sid": "DynamoDbBugReportsTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:CreateTable",
+        "dynamodb:DeleteTable",
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:UpdateTimeToLive",
+        "dynamodb:TagResource",
+        "dynamodb:UntagResource",
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:PutItem",
+        "dynamodb:GetItem",
+        "dynamodb:Scan",
+        "dynamodb:Query"
+      ],
+      "Resource": "arn:aws:dynamodb:us-east-1:426084279197:table/BugReports-*"
+    },
+    {
+      "Sid": "CloudWatchLogsForLambdaAndBedrock",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "logs:DescribeLogGroups",
+        "logs:DescribeLogStreams",
+        "logs:PutRetentionPolicy",
+        "logs:DeleteLogGroup",
+        "logs:TagLogGroup"
+      ],
+      "Resource": [
+        "arn:aws:logs:us-east-1:426084279197:log-group:/aws/lambda/create-bug-report-*",
+        "arn:aws:logs:us-east-1:426084279197:log-group:/aws/bedrock*",
+        "arn:aws:logs:us-east-1:426084279197:log-group:/aws/amazonbedrock*"
+      ]
+    },
+    {
+      "Sid": "StsIdentityAndEcrPublicToken",
+      "Effect": "Allow",
+      "Action": [
+        "sts:GetCallerIdentity",
+        "sts:GetServiceBearerToken",
+        "ecr-public:GetAuthorizationToken"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

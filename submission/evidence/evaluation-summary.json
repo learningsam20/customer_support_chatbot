@@ -1,0 +1,13 @@
+{
+  "evaluatedAt": "2026-08-23T16:29:02.426931+00:00",
+  "method": "llm-as-judge",
+  "endpoint": "https://bedrock-mantle.us-east-1.api.aws/v1",
+  "judgeModelId": "nvidia.nemotron-nano-3-30b",
+  "dataset": "submission/output_eval_dataset.jsonl",
+  "recordCount": 8,
+  "completedCount": 8,
+  "correctCount": 8,
+  "overallCorrectnessScore": 0.975,
+  "chatModelId": "nvidia.nemotron-nano-9b-v2",
+  "provider": "Amazon Bedrock Mantle (us-east-1)"
+}

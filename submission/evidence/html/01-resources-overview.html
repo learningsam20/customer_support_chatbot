@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Support Chatbot — Deployed Resources</title>
+<style>
+  body { font-family: ui-sans-serif, system-ui, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
+  header { background: #1e293b; padding: 20px 28px; border-bottom: 1px solid #334155; }
+  h1 { margin: 0; font-size: 22px; }
+  .meta { color: #94a3b8; font-size: 13px; margin-top: 6px; }
+  main { padding: 28px; max-width: 1100px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .label { color: #38bdf8; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .ok { color: #4ade80; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #334155; vertical-align: top; }
+  th { color: #94a3b8; font-weight: 500; }
+  code { background: #0f172a; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  pre { background: #0f172a; padding: 14px; border-radius: 8px; overflow: auto; font-size: 12px; line-height: 1.45; white-space: pre-wrap; }
+</style></head><body>
+<header><h1>Support Chatbot — Deployed Resources</h1>
+<div class="meta">Account 426084279197 · Region us-east-1 · Captured 2026-08-23 11:18 UTC · Live AWS describe APIs</div></header>
+<main><div class="card"><div class="label">Harness</div><pre>{
+  "Name": "support_chatbot",
+  "Id": "support_chatbot-UyiUGCB6nx",
+  "Status": "READY"
+}</pre></div><div class="card"><div class="label">Gateway</div><pre>{
+  "Name": "support-chatbot-gateway",
+  "Id": "support-chatbot-gateway-clwubzvet0",
+  "Status": "READY",
+  "Targets": [
+    "bugreports (READY)",
+    "faqkb (READY)"
+  ]
+}</pre></div><div class="card"><div class="label">Knowledge Base</div><pre>{
+  "Name": "support-chatbot-faq",
+  "Id": "SOFDCEJS9U",
+  "Status": "ACTIVE"
+}</pre></div><div class="card"><div class="label">Guardrail</div><pre>{
+  "Name": "support-chatbot-guardrail",
+  "Id": "aao2yhdavbrm",
+  "Version": "1",
+  "Status": "READY"
+}</pre></div><div class="card"><div class="label">DynamoDB</div><pre>{
+  "Table": "BugReports-6b638440",
+  "ItemCount": 2
+}</pre></div></main></body></html>

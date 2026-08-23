@@ -1,0 +1,43 @@
+# Local secrets & runtime config
+.env
+.env.*
+!.env.example
+agentcore_config.json
+
+# Python
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.Python
+pip-wheel-metadata/
+
+# Generated / local eval outputs (canonical copies live under submission/)
+output_eval_dataset.jsonl
+*.log
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# AWS / local tooling
+.aws-sam/
+.cdk.staging/
+cdk.out/

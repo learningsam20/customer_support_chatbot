@@ -1,0 +1,9 @@
+# Captured 2026-08-23T16:35:18.342817+00:00
+# chat_model=nvidia.nemotron-nano-9b-v2
+# provider=Amazon Bedrock Mantle (us-east-1)
+
+you> Your app crashes every time I try to upload a file from the product review form.
+[tool call] classify_message
+bot> I need more details to report this bug. Could you please share:
+1. How exactly you're reproducing the crash (specific steps)
+2. Your device/browser/OS (e.g., iPhone 13, Chrome on Windows 11)?

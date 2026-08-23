@@ -1,0 +1,8 @@
+# Captured 2026-08-23T16:35:18.342817+00:00
+# chat_model=nvidia.nemotron-nano-9b-v2
+# provider=Amazon Bedrock Mantle (us-east-1)
+
+you> How long do I have to return an item I bought?
+[tool call] classify_message
+[tool call] faqkb___Retrieve
+bot> Most items can be returned within 30 days of delivery if they're unused and in original packaging (unless they arrived defective). You’ll need to contact support with your order number to start the return process.

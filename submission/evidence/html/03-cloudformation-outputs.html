@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>CloudFormation Stack Outputs</title>
+<style>
+  body { font-family: ui-sans-serif, system-ui, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
+  header { background: #1e293b; padding: 20px 28px; border-bottom: 1px solid #334155; }
+  h1 { margin: 0; font-size: 22px; }
+  .meta { color: #94a3b8; font-size: 13px; margin-top: 6px; }
+  main { padding: 28px; max-width: 1100px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .label { color: #38bdf8; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .ok { color: #4ade80; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #334155; vertical-align: top; }
+  th { color: #94a3b8; font-weight: 500; }
+  code { background: #0f172a; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  pre { background: #0f172a; padding: 14px; border-radius: 8px; overflow: auto; font-size: 12px; line-height: 1.45; white-space: pre-wrap; }
+</style></head><body>
+<header><h1>CloudFormation Stack Outputs</h1>
+<div class="meta">Account 426084279197 · Region us-east-1 · Captured 2026-08-23 11:18 UTC · Live AWS describe APIs</div></header>
+<main><div class="card"><pre>{
+  "bug-report-tool-stack": {
+    "Status": "UPDATE_COMPLETE",
+    "Outputs": {
+      "BugReportsTableArn": "arn:aws:dynamodb:us-east-1:426084279197:table/BugReports-6b638440",
+      "LambdaExecutionRoleArn": "arn:aws:iam::426084279197:role/create-bug-report-role-6b638440",
+      "LambdaFunctionArn": "arn:aws:lambda:us-east-1:426084279197:function:create-bug-report-6b638440",
+      "BugReportsTableName": "BugReports-6b638440",
+      "LambdaFunctionName": "create-bug-report-6b638440"
+    }
+  },
+  "bug-report-testing-stack": {
+    "Status": "CREATE_COMPLETE",
+    "Outputs": {
+      "EvalDatasetBucketName": "udacity-agentic-engineer-c1-eval-426084279197",
+      "BedrockEvalRoleArn": "arn:aws:iam::426084279197:role/bedrock-eval-role"
+    }
+  },
+  "bug-report-standout-stack": {
+    "Status": "CREATE_COMPLETE",
+    "Outputs": {
+      "GuardrailId": "aao2yhdavbrm",
+      "GatewayUrl": "https://support-chatbot-gateway-clwubzvet0.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp",
+      "HarnessArn": "arn:aws:bedrock-agentcore:us-east-1:426084279197:harness/support_chatbot-UyiUGCB6nx",
+      "AgentCoreExecutionRoleArn": "arn:aws:iam::426084279197:role/bug-report-standout-stack-AgentCoreExecutionRole-bA2SoLV7Nvh2",
+      "GatewayTargetId": "G62X7EKJ6M",
+      "KnowledgeBaseId": "SOFDCEJS9U",
+      "GatewayId": "support-chatbot-gateway-clwubzvet0",
+      "GuardrailVersion": "1",
+      "GatewayArn": "arn:aws:bedrock-agentcore:us-east-1:426084279197:gateway/support-chatbot-gateway-clwubzvet0",
+      "GuardrailArn": "arn:aws:bedrock:us-east-1:426084279197:guardrail/aao2yhdavbrm",
+      "FaqKbTargetId": "JYGP6IQR9M",
+      "FaqBucketName": "bug-report-standout-stack-faqbucket-emlfquy7dilw",
+      "KnowledgeBaseArn": "arn:aws:bedrock:us-east-1:426084279197:knowledge-base/SOFDCEJS9U",
+      "HarnessId": "support_chatbot-UyiUGCB6nx",
+      "DataSourceId": "EV4IK4YA2X"
+    }
+  },
+  "bug-report-bootstrap-stack": {
+    "Status": "UPDATE_COMPLETE",
+    "Outputs": {
+      "CloudFormationExecutionRoleArn": "arn:aws:iam::426084279197:role/bug-report-bootstrap-stac-CloudFormationExecutionRo-aCkdlIucdUZy"
+    }
+  }
+}</pre></div></main></body></html>
