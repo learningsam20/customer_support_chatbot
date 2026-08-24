@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>CloudWatch traces / session spans</title>
+<style>
+body{font-family:ui-sans-serif,system-ui,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
+header{background:#1e293b;padding:18px 24px;border-bottom:1px solid #334155}
+h1{margin:0;font-size:20px}
+.meta{color:#94a3b8;font-size:12px;margin-top:6px}
+main{padding:24px;max-width:980px}
+pre{background:#020617;border:1px solid #334155;border-radius:12px;padding:16px;white-space:pre-wrap;line-height:1.5;font-size:14px}
+.tool{display:inline-block;background:#facc15;color:#111827;font-weight:700;padding:1px 8px;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:13px;background:#1e293b;border:1px solid #334155}
+th,td{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #334155}
+th{color:#94a3b8}
+.ok{color:#4ade80} .bad{color:#f87171}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px}
+.label{color:#94a3b8;font-size:11px;text-transform:uppercase}
+.value{font-size:18px;font-weight:650;margin-top:4px}
+.big{font-size:28px;color:#4ade80}
+</style></head><body>
+<header><h1>CloudWatch traces / session spans</h1><div class="meta">2026-08-24 00:46 UTC · AgentCore harness · nvidia.nemotron-nano-9b-v2 · Mantle us-east-1</div></header>
+<main><pre>CloudWatch log groups after 2026-08-24 harness traffic
+
+/aws/bedrock-agentcore/runtimes/harness_support_chatbot-b2I8wf34QK-DEFAULT
+  storedBytes: 0  (runtime APPLICATION_LOGS delivery linked; bytes may lag)
+
+aws/spans
+  storedBytes: 19442219  (~19 MB session spans / traces)
+
+Observability enablement: python enable_agentcore_observability.py
+  Transaction Search destination=CloudWatchLogs status=ACTIVE
+  APPLICATION_LOGS delivery: harness_support_chatbot-b2I8wf34QK-logs-source
+  TRACES delivery: WdDeliverySource-305888640 -&gt; XRAY destination
+
+Eval: generate-eval-dataset.py (8 harness sessions) + run_mantle_evaluation.py
+Session map: submission/output_eval_dataset.session-ids.json
+</pre></main></body></html>

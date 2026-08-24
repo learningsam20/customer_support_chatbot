@@ -1,0 +1,15 @@
+CloudWatch log groups after 2026-08-24 harness traffic
+
+/aws/bedrock-agentcore/runtimes/harness_support_chatbot-b2I8wf34QK-DEFAULT
+  storedBytes: 0  (runtime APPLICATION_LOGS delivery linked; bytes may lag)
+
+aws/spans
+  storedBytes: 19442219  (~19 MB session spans / traces)
+
+Observability enablement: python enable_agentcore_observability.py
+  Transaction Search destination=CloudWatchLogs status=ACTIVE
+  APPLICATION_LOGS delivery: harness_support_chatbot-b2I8wf34QK-logs-source
+  TRACES delivery: WdDeliverySource-305888640 -> XRAY destination
+
+Eval: generate-eval-dataset.py (8 harness sessions) + run_mantle_evaluation.py
+Session map: submission/output_eval_dataset.session-ids.json

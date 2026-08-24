@@ -80,13 +80,53 @@
         "logs:DescribeLogStreams",
         "logs:PutRetentionPolicy",
         "logs:DeleteLogGroup",
-        "logs:TagLogGroup"
+        "logs:TagLogGroup",
+        "logs:FilterLogEvents",
+        "logs:GetLogEvents",
+        "logs:StartQuery",
+        "logs:GetQueryResults",
+        "logs:StopQuery"
       ],
       "Resource": [
         "arn:aws:logs:us-east-1:426084279197:log-group:/aws/lambda/create-bug-report-*",
+        "arn:aws:logs:us-east-1:426084279197:log-group:/aws/lambda/create-bug-report-*:*",
         "arn:aws:logs:us-east-1:426084279197:log-group:/aws/bedrock*",
-        "arn:aws:logs:us-east-1:426084279197:log-group:/aws/amazonbedrock*"
+        "arn:aws:logs:us-east-1:426084279197:log-group:/aws/bedrock*:*",
+        "arn:aws:logs:us-east-1:426084279197:log-group:/aws/amazonbedrock*",
+        "arn:aws:logs:us-east-1:426084279197:log-group:/aws/amazonbedrock*:*",
+        "arn:aws:logs:us-east-1:426084279197:log-group:aws/spans",
+        "arn:aws:logs:us-east-1:426084279197:log-group:aws/spans:*",
+        "arn:aws:logs:us-east-1:426084279197:log-group:/aws/application-signals/data",
+        "arn:aws:logs:us-east-1:426084279197:log-group:/aws/application-signals/data:*",
+        "arn:aws:logs:us-east-1:426084279197:log-group:/aws/bedrock-agentcore/*",
+        "arn:aws:logs:us-east-1:426084279197:log-group:/aws/bedrock-agentcore/*:*"
       ]
+    },
+    {
+      "Sid": "ObservabilitySetup",
+      "Effect": "Allow",
+      "Action": [
+        "logs:PutResourcePolicy",
+        "logs:DescribeResourcePolicies",
+        "logs:DeleteResourcePolicy",
+        "logs:PutDeliverySource",
+        "logs:GetDeliverySource",
+        "logs:DeleteDeliverySource",
+        "logs:DescribeDeliverySources",
+        "logs:PutDeliveryDestination",
+        "logs:GetDeliveryDestination",
+        "logs:DeleteDeliveryDestination",
+        "logs:DescribeDeliveryDestinations",
+        "logs:CreateDelivery",
+        "logs:GetDelivery",
+        "logs:DeleteDelivery",
+        "logs:DescribeDeliveries",
+        "xray:GetTraceSegmentDestination",
+        "xray:UpdateTraceSegmentDestination",
+        "xray:GetIndexingRules",
+        "xray:UpdateIndexingRule"
+      ],
+      "Resource": "*"
     },
     {
       "Sid": "StsIdentityAndEcrPublicToken",

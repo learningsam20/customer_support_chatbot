@@ -1,13 +1,23 @@
 Table: BugReports-6b638440
-ItemCount(scanned): 5
+ItemCount(scanned): 10
 
+- ticketId=3bc948dc-d4d1-40e6-8374-473e8b37ab09 status=OPEN
+  description=The app crashes/freezes every time they try to attach a photo in the product review form
 - ticketId=4cf2e798-cdca-4e6a-a182-925d6ee3ddea status=OPEN
   description=App crashes every time I try to upload a file from the product review form.
+- ticketId=47dd02be-1f07-45fa-a523-f7b85685a286 status=OPEN
+  description=The app crashes/freezes every time I try to attach a photo in the product review form.
 - ticketId=c7c3dd28-4ece-45a1-8901-463408f9f063 status=OPEN
   description=The app crashes every time I try to upload a file from the product review form.
+- ticketId=7f6ed9bd-1428-43b5-9eb9-2bd2f175ade0 status=OPEN
+  description=Order is wrong and site is acting weird
+- ticketId=458d4364-2f48-4e7e-a2fb-55c140b4511b status=OPEN
+  description=App crashes when uploading a file from the product review form
+- ticketId=4947df5f-b2fc-4c4e-be59-79d740aabd5d status=OPEN
+  description=The app crashes/freezes every time I try to attach a photo in the product review form.
+- ticketId=2df80ee6-3390-42cc-bc42-c4dd520fdc1e status=OPEN
+  description=App crashes when attaching a photo in the review form
+- ticketId=036e3cf0-4f5e-4667-8619-3864c9230979 status=OPEN
+  description=App crashes/freezes every time trying to attach a photo in the product review form
 - ticketId=34417214-370c-4ee7-9736-54019a045eaa status=OPEN
   description=Your app crashes every time I try to upload a file from the product review form.
-- ticketId=c71c7e34-e277-445a-8290-0895462fd83c status=OPEN
-  description=The checkout page crashes when I click the Pay button
-- ticketId=9702f2f9-acb1-4867-a8e2-9ebc40ddcc47 status=OPEN
-  description=The checkout page crashes when I click the Pay button

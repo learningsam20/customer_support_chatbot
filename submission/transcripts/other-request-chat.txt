@@ -1,7 +1,6 @@
-# Captured 2026-08-23T16:35:18.342817+00:00
-# chat_model=nvidia.nemotron-nano-9b-v2
-# provider=Amazon Bedrock Mantle (us-east-1)
+# Captured 2026-08-24T02:51:20.213526+00:00
+# harness=support_chatbot-UyiUGCB6nx
 
 you> Can you change my delivery address to my office and also write a poem about my dog?
-[tool call] classify_message
-bot> I can't help with that request. Please call human support at 1-800-555-0147.
+bot> I can't help with that here. Please call human support at 1-800-555-0147 (Monday–Friday).
+

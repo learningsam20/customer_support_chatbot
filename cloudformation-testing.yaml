@@ -1,6 +1,12 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: Testing infrastructure - S3 bucket and IAM role for Bedrock Evaluations
 
+Parameters:
+  EvalUserName:
+    Type: String
+    Default: iam_customer_chat
+    Description: Caller identity that runs AgentCore batch evaluations.
+
 Resources:
 
   EvalDatasetBucket:
@@ -43,8 +49,81 @@ Resources:
                   - bedrock:GetInferenceProfile
                 Resource:
                   - arn:aws:bedrock:us-east-1::foundation-model/*
-                  - !Sub arn:aws:bedrock:us-east-1:${AWS::AccountId}:inference-profile/*
-                  - !Sub arn:aws:bedrock:us-east-1:${AWS::AccountId}:application-inference-profile/*
+                  - arn:aws:bedrock:*::foundation-model/meta.llama3-1-70b-instruct-v1:0
+                  - arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*
+                  - arn:aws:bedrock:us-east-1:${AWS::AccountId}:application-inference-profile/*
+
+  # Batch evaluations run under the CALLER identity (no separate service
+  # role), so the invoking user needs Logs query access plus the Evaluations
+  # APIs. See bedrock-agentcore devguide "batch-evaluations-prereqs".
+  AgentCoreEvalsCallerPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: support-chatbot-agentcore-evals-caller
+      Users:
+        - !Ref EvalUserName
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AgentCoreBatchEvalApis
+            Effect: Allow
+            Action:
+              - bedrock-agentcore:StartBatchEvaluation
+              - bedrock-agentcore:GetBatchEvaluation
+              - bedrock-agentcore:ListBatchEvaluations
+              - bedrock-agentcore:StopBatchEvaluation
+              - bedrock-agentcore:DeleteBatchEvaluation
+              - bedrock-agentcore:Evaluate
+              - bedrock-agentcore:ListEvaluators
+              - bedrock-agentcore:GetEvaluator
+              - bedrock-agentcore:CreateEvaluator
+              - bedrock-agentcore:UpdateEvaluator
+              - bedrock-agentcore:DeleteEvaluator
+              - bedrock-agentcore:ListOnlineEvaluationConfigs
+              - bedrock-agentcore:GetOnlineEvaluationConfig
+              - bedrock-agentcore:CreateOnlineEvaluationConfig
+              - bedrock-agentcore:UpdateOnlineEvaluationConfig
+              - bedrock-agentcore:DeleteOnlineEvaluationConfig
+            Resource: '*'
+          - Sid: ReadAgentLogsAndEvalResults
+            Effect: Allow
+            Action:
+              - logs:GetLogEvents
+              - logs:FilterLogEvents
+              - logs:StartQuery
+              - logs:GetQueryResults
+              - logs:StopQuery
+              - logs:DescribeLogGroups
+              - logs:DescribeLogStreams
+            Resource:
+              - arn:aws:logs:*:*:log-group:/aws/bedrock-agentcore/runtimes/*
+              - arn:aws:logs:*:*:log-group:/aws/bedrock-agentcore/evaluations/*
+              - arn:aws:logs:*:*:log-group:/aws/bedrock-agentcore/*
+              - arn:aws:logs:*:*:log-group:aws/spans*
+              - arn:aws:logs:*:*:log-group:/aws/application-signals/data*
+          - Sid: BedrockInvokeForCustomEvaluators
+            Effect: Allow
+            Action:
+              - bedrock:InvokeModel
+              - bedrock:InvokeModelWithResponseStream
+            Resource:
+              - arn:aws:bedrock:*::foundation-model/*
+              - arn:aws:bedrock:*:*:inference-profile/*
+          - Sid: ObservabilitySetupReads
+            Effect: Allow
+            Action:
+              - logs:DescribeDeliveries
+              - logs:DescribeDeliverySources
+              - logs:GetDeliverySource
+              - logs:GetDeliveryDestination
+              - logs:GetDelivery
+              - logs:DescribeResourcePolicies
+              - logs:PutResourcePolicy
+              - xray:GetTraceSegmentDestination
+              - xray:UpdateTraceSegmentDestination
+              - xray:GetIndexingRules
+              - xray:UpdateIndexingRule
+            Resource: '*'
 
 Outputs:
   EvalDatasetBucketName:
@@ -54,3 +133,7 @@ Outputs:
   BedrockEvalRoleArn:
     Description: ARN of the IAM role for Bedrock Evaluations
     Value: !GetAtt BedrockEvalRole.Arn
+
+  AgentCoreEvalsCallerPolicyArn:
+    Description: Managed policy letting the caller submit/view AgentCore evals
+    Value: !Ref AgentCoreEvalsCallerPolicy

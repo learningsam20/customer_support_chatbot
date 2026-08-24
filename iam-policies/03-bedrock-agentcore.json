@@ -116,6 +116,29 @@
         "arn:aws:bedrock-agentcore:us-east-1:426084279197:runtime/*",
         "arn:aws:bedrock-agentcore:us-east-1:426084279197:workload-identity-directory/*"
       ]
+    },
+    {
+      "Sid": "AgentCoreEvaluations",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock-agentcore:ListEvaluators",
+        "bedrock-agentcore:CreateEvaluator",
+        "bedrock-agentcore:GetEvaluator",
+        "bedrock-agentcore:UpdateEvaluator",
+        "bedrock-agentcore:DeleteEvaluator",
+        "bedrock-agentcore:ListOnlineEvaluationConfigs",
+        "bedrock-agentcore:CreateOnlineEvaluationConfig",
+        "bedrock-agentcore:GetOnlineEvaluationConfig",
+        "bedrock-agentcore:UpdateOnlineEvaluationConfig",
+        "bedrock-agentcore:DeleteOnlineEvaluationConfig",
+        "bedrock-agentcore:ListBatchEvaluations",
+        "bedrock-agentcore:StartBatchEvaluation",
+        "bedrock-agentcore:GetBatchEvaluation",
+        "bedrock-agentcore:StopBatchEvaluation",
+        "bedrock-agentcore:DeleteBatchEvaluation",
+        "bedrock-agentcore:Evaluate"
+      ],
+      "Resource": "*"
     }
   ]
 }

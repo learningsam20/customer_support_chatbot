@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run harness-tests.json and write a Bedrock Evaluations JSONL dataset.
 
-When USE_BEDROCK_MANTLE=true, invokes via Mantle using BEDROCK_MODEL_ID.
-Otherwise uses AgentCore harness with BEDROCK_MODEL_ID (default Nova Pro).
+Always invokes the AgentCore harness. USE_BEDROCK_MANTLE selects Mantle vs
+Bedrock Runtime for the harness model (BEDROCK_MODEL_ID).
 """
 from __future__ import annotations
 
@@ -19,7 +19,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tests-json", required=True, help="Path to harness-tests.json")
     parser.add_argument("--model-identifier", default="my-support-chatbot")
-    parser.add_argument("--out-jsonl", default="output_eval_dataset.jsonl")
+    parser.add_argument(
+        "--out-jsonl",
+        default="submission/output_eval_dataset.jsonl",
+        help="BYOI JSONL path (kept under submission/ so reviewers can find it)",
+    )
     parser.add_argument("--region", default=REGION)
     args = parser.parse_args()
 
@@ -29,6 +33,7 @@ def main() -> None:
 
     out_path = Path(args.out_jsonl)
     n_ok = 0
+    session_ids: dict[str, str] = {}
 
     with out_path.open("w", encoding="utf-8") as handle:
         for test in tests:
@@ -37,11 +42,12 @@ def main() -> None:
             prompt = test.get("prompt", "")
             if not isinstance(prompt, str):
                 prompt = json.dumps(prompt)
+            session_id = str(uuid.uuid4())
 
             try:
                 result = invoke_harness(
                     prompt,
-                    runtime_session_id=str(uuid.uuid4()),
+                    runtime_session_id=session_id,
                     config=config,
                 )
                 if result["errors"]:
@@ -55,6 +61,7 @@ def main() -> None:
                 print(exc, file=sys.stderr)
                 response_text = f"[HARNESS_ERROR] {type(exc).__name__}: {exc}"
 
+            session_ids[test_id] = session_id
             record = {
                 "prompt": prompt,
                 "referenceResponse": reference,
@@ -64,16 +71,21 @@ def main() -> None:
                         "modelIdentifier": args.model_identifier,
                     }
                 ],
+                "sessionId": session_id,
             }
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
             print(f"{test_id}: wrote eval line", file=sys.stderr)
 
-    endpoint = "bedrock-mantle" if use_bedrock_mantle() else "bedrock-agentcore"
+    provider = "bedrock-mantle" if use_bedrock_mantle() else "bedrock-runtime"
+    ids_path = out_path.with_suffix(".session-ids.json")
+    ids_path.write_text(json.dumps(session_ids, indent=2) + "\n", encoding="utf-8")
     print(
         f"\nWrote {len(tests)} JSONL lines to {out_path} "
-        f"({n_ok} harness calls succeeded, model={MODEL_ID}, endpoint={endpoint}).",
+        f"({n_ok} harness calls succeeded, model={MODEL_ID}, "
+        f"endpoint=bedrock-agentcore/{provider}).",
         file=sys.stderr,
     )
+    print(f"Wrote session-id map to {ids_path}", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ from agentcore_common import (
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--region", default=REGION)
-    parser.add_argument("--dataset", default="output_eval_dataset.jsonl")
+    parser.add_argument("--dataset", default="submission/output_eval_dataset.jsonl")
     parser.add_argument("--job-name", default=None)
     parser.add_argument("--model-identifier", default="my-support-chatbot")
     args = parser.parse_args()

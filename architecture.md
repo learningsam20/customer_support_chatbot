@@ -15,32 +15,22 @@ flowchart TB
     U[Customer / chat.py / eval scripts]
   end
 
-  subgraph Config[".env"]
-    FLAG{USE_BEDROCK_MANTLE?}
-  end
+  U --> IH[Always InvokeHarness]
+  IH --> GR[Bedrock Guardrail]
+  GR --> H[AgentCore Harness<br/>support_chatbot]
 
-  U --> FLAG
+  H --> FLAG{USE_BEDROCK_MANTLE?}
+  FLAG -->|false| BR[Bedrock Runtime<br/>apiFormat converse_stream<br/>e.g. Nova Pro]
+  FLAG -->|true| MT[Bedrock Mantle<br/>apiFormat chat_completions<br/>e.g. Nemotron]
 
-  FLAG -->|false| AC[AgentCore Harness<br/>support_chatbot]
-  FLAG -->|true| MT[Bedrock Mantle<br/>OpenAI-compatible chat]
-
-  AC --> GR[Bedrock Guardrail]
-  MT --> GR
-
-  AC --> GW[AgentCore Gateway]
-  MT --> LOCAL[Local tool loop<br/>mantle_client.py]
-
+  H --> GW[AgentCore Gateway]
   GW --> LAMBDA[Lambda create_bug_report]
-  GW --> KB[Managed Knowledge Base<br/>online_shop_faq.md]
-  LOCAL --> LAMBDA
-  LOCAL --> KB
-
+  GW --> KB[Managed Knowledge Base]
   LAMBDA --> DDB[(DynamoDB BugReports)]
   KB --> S3[(S3 FAQ bucket)]
-
-  AC --> MODEL_AC[Chat model<br/>BEDROCK_MODEL_ID<br/>e.g. Nova Pro]
-  MT --> MODEL_MT[Chat model<br/>BEDROCK_MODEL_ID<br/>e.g. Nemotron]
 ```
+
+Chat **always** goes through the harness. The flag only changes which model endpoint the harness calls (`bedrock-runtime` vs `bedrock-mantle`). Sessions and tools stay in AgentCore → AgentCore Evaluations can see them.
 
 ---
 
@@ -49,37 +39,25 @@ flowchart TB
 ```mermaid
 sequenceDiagram
   participant C as Client
-  participant G as Guardrail
-  participant A as Agent<br/>(Harness or Mantle)
-  participant T as Tools
+  participant H as AgentCore Harness
+  participant M as Model<br/>Runtime or Mantle
+  participant G as Gateway tools
   participant S as Stores
 
-  C->>G: ApplyGuardrail(user text)
-  alt blocked
-    G-->>C: Fixed refusal + phone
-  else allowed
-    G->>A: Pass through
-    A->>T: classify_message(category)
-    alt BUG_REPORT
-      A->>C: Ask missing fields
-      Note over A,T: When description + steps + environment ready
-      A->>T: bugreports___create_bug_report
-      T->>S: DynamoDB put_item
-      T-->>A: ticketId
-      A-->>C: Ticket confirmation
-    else PLATFORM_QUESTION
-      A->>T: faqkb___Retrieve(query)
-      T->>S: Knowledge Base retrieve
-      T-->>A: passages
-      alt relevant FAQ hit
-        A-->>C: Answer from passages
-      else uncovered
-        A-->>C: Hand-off 1-800-555-0147
-      end
-    else OTHER_REQUEST
-      A-->>C: Hand-off 1-800-555-0147
-    end
+  C->>H: InvokeHarness(user, model config)
+  H->>H: Apply guardrail / agent loop
+  H->>M: Model call (converse_stream or chat_completions)
+  M-->>H: Tokens / tool calls
+  alt BUG_REPORT ready
+    H->>G: create_bug_report
+    G->>S: DynamoDB
+    G-->>H: ticketId
+  else PLATFORM_QUESTION
+    H->>G: faqkb___Retrieve
+    G->>S: Knowledge Base
+    G-->>H: passages
   end
+  H-->>C: Assistant text + stream events
 ```
 
 ---
@@ -92,7 +70,7 @@ sequenceDiagram
 | `PLATFORM_QUESTION` | How the shop works | Retrieve FAQ; if not explicit → phone hand-off |
 | `OTHER_REQUEST` | Human-only / out of scope / jailbreak | Short refusal + `1-800-555-0147` |
 
-Classification is a structured tool (`classify_message`), not a separate Bedrock Flow/Condition graph. Prompt rules live in [`system_prompt.txt`](system_prompt.txt).
+Classification is prompt + the structured `classify_message` tool only. There is no keyword list that overrides the model’s category. After classify, the original customer text stays in the turn so `PLATFORM_QUESTION` can still call `faqkb___Retrieve`. Prompt: [`system_prompt.txt`](system_prompt.txt).
 
 ---
 
@@ -100,63 +78,46 @@ Classification is a structured tool (`classify_message`), not a separate Bedrock
 
 | Stack | Template | Resources |
 |---|---|---|
-| `bug-report-bootstrap-stack` | `cloudformation-bootstrap.yaml` | CFN execution role (Bedrock + AgentCore APIs) |
-| `bug-report-tool-stack` | `cloudformation-tool.yaml` | DynamoDB + Lambda + Lambda role |
-| `bug-report-testing-stack` | `cloudformation-testing.yaml` | Eval S3 bucket + Bedrock Evaluations role |
-| `bug-report-standout-stack` | `cloudformation-standout.yaml` | Guardrail, FAQ S3, managed KB, AgentCore role/gateway/targets, harness |
+| `bug-report-bootstrap-stack` | `cloudformation-bootstrap.yaml` | CFN execution role |
+| `bug-report-tool-stack` | `cloudformation-tool.yaml` | DynamoDB + Lambda |
+| `bug-report-testing-stack` | `cloudformation-testing.yaml` | Eval S3 + Bedrock Evaluations role |
+| `bug-report-standout-stack` | `cloudformation-standout.yaml` | Guardrail, KB, gateway, harness |
 
-Runtime IDs are written to `agentcore_config.json` (gitignored) by setup scripts.
+Runtime IDs: `agentcore_config.json` (gitignored). After changing `.env` models, run `python create_harness.py` to pin the harness default model.
 
 ---
 
-## Endpoint modes
+## Endpoint modes (harness model only)
 
-Controlled only by `USE_BEDROCK_MANTLE` in `.env`. Model IDs always come from:
-
-- **Chat:** `BEDROCK_MODEL_ID`
-- **Judge:** `BEDROCK_EVALUATOR_MODEL_ID`
-
-| Flag | Provider (in eval artefacts) | How chat runs | Typical model IDs |
+| Flag | Harness `apiFormat` | Provider | Typical `BEDROCK_MODEL_ID` |
 |---|---|---|---|
-| `false` | Amazon Bedrock / AgentCore | `InvokeHarness` + gateway tools | `us.amazon.nova-pro-v1:0`, `amazon.nova-lite-v1:0` |
-| `true` | Amazon Bedrock Mantle | Mantle `/v1/chat/completions` + local tool execution | Mantle catalog ids e.g. `nvidia.nemotron-nano-9b-v2` |
+| `false` | `converse_stream` | Bedrock Runtime | `us.amazon.nova-pro-v1:0` |
+| `true` | `chat_completions` (or `responses`) | Bedrock Mantle | `nvidia.nemotron-nano-9b-v2` |
 
-Nova foundation-model IDs are **not** on the Mantle catalog. Mantle catalog ids are **not** valid for the AgentCore harness pin / Bedrock Evaluations judge API.
+`BEDROCK_MODEL_ID` = chat; `BEDROCK_EVALUATOR_MODEL_ID` = judge. Optional `BEDROCK_MANTLE_API_FORMAT`.
+
+Harness Mantle inference uses the **execution role** (`bedrock-mantle:CreateInference`). `BEDROCK_MANTLE_API_KEY` is only for the optional Mantle HTTP judge script.
 
 ---
 
 ## Evaluations
 
-There are three different “eval” surfaces — do not confuse them:
-
 ```mermaid
 flowchart LR
-  DS[output_eval_dataset.jsonl<br/>BYOI prompts + modelResponses]
-  DS --> BE[Bedrock Evaluations<br/>run_evaluation.py]
-  DS --> LJ[LLM-as-judge<br/>run_mantle_evaluation.py<br/>when Mantle flag]
-  CW[CloudWatch harness traces] --> ACE[AgentCore Batch Evaluations<br/>console]
+  CHAT[InvokeHarness sessions] --> CW[CloudWatch harness logs]
+  CW --> ACE[AgentCore Evaluations console]
+  DS[output_eval_dataset.jsonl] --> BE[Bedrock Evaluations<br/>run_evaluation.py]
+  DS --> LJ[Mantle LLM-as-judge<br/>run_mantle_evaluation.py]
 ```
 
-| Path | Script / UI | Input | When to use |
-|---|---|---|---|
-| **Bedrock Evaluations** | `run_evaluation.py` | JSONL in S3 | `USE_BEDROCK_MANTLE=false`, Nova/Bedrock judge id |
-| **LLM-as-judge (Mantle)** | `run_mantle_evaluation.py` | Same JSONL locally | `USE_BEDROCK_MANTLE=true` |
-| **AgentCore Evaluations** | Console / `StartBatchEvaluation` | CloudWatch **harness** session logs | Only after AgentCore chat traffic; empty if you only used Mantle |
-
-This submission’s scored results: [`submission/evidence/evaluation-results.json`](submission/evidence/evaluation-results.json) — overall **0.975**, **8/8** correct.
+| Path | When |
+|---|---|
+| **AgentCore Evaluations** | After harness traffic (works for both Nova and Mantle-via-harness) |
+| **Bedrock Evaluations** | `USE_BEDROCK_MANTLE=false`, Bedrock judge id |
+| **Mantle LLM-as-judge** | Mantle catalog judge id (`run_mantle_evaluation.py`) |
 
 ---
 
-## IAM (caller identity)
+## IAM
 
-CloudFormation cannot create the deploying user. Attach three **customer managed** policies (not one big inline policy — 2 048 char inline limit):
-
-| Policy | File |
-|---|---|
-| `SupportChatbotCfnIam` | [`iam-policies/01-cfn-iam.json`](iam-policies/01-cfn-iam.json) |
-| `SupportChatbotDataPlane` | [`iam-policies/02-data-plane.json`](iam-policies/02-data-plane.json) |
-| `SupportChatbotBedrockAgentCore` | [`iam-policies/03-bedrock-agentcore.json`](iam-policies/03-bedrock-agentcore.json) |
-
-Details: [`iam-policies/README.md`](iam-policies/README.md) and [`setup.md`](setup.md).
-
-App roles (KB, gateway, harness, eval, Lambda) are created by the CloudFormation templates themselves.
+Three managed policies for the deploy user: [`iam-policies/`](iam-policies/). App roles come from CloudFormation. See [`setup.md`](setup.md).

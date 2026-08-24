@@ -10,8 +10,9 @@
     }
   },
   "bug-report-testing-stack": {
-    "Status": "CREATE_COMPLETE",
+    "Status": "UPDATE_COMPLETE",
     "Outputs": {
+      "AgentCoreEvalsCallerPolicyArn": "arn:aws:iam::426084279197:policy/support-chatbot-agentcore-evals-caller",
       "EvalDatasetBucketName": "udacity-agentic-engineer-c1-eval-426084279197",
       "BedrockEvalRoleArn": "arn:aws:iam::426084279197:role/bedrock-eval-role"
     }

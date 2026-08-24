@@ -1,9 +1,16 @@
-# Captured 2026-08-23T16:35:18.342817+00:00
-# chat_model=nvidia.nemotron-nano-9b-v2
-# provider=Amazon Bedrock Mantle (us-east-1)
+# Captured 2026-08-24T02:42:00.796371+00:00
+# harness=support_chatbot-UyiUGCB6nx
 
 you> Your app crashes every time I try to upload a file from the product review form.
-[tool call] classify_message
-bot> I need more details to report this bug. Could you please share:
-1. How exactly you're reproducing the crash (specific steps)
-2. Your device/browser/OS (e.g., iPhone 13, Chrome on Windows 11)?
+bot> I'll need more details to report this properly. Could you please share:
+1. What exactly happens when the crash occurs?
+2. What steps did you take to reproduce this issue?
+3. Which browser or device are you using?
+
+you> Steps: 1) Open a product. 2) Click Write a review. 3) Attach a photo. It freezes.
+bot> I'll need to confirm your environment details to file this properly. Could you share which browser or device you're using when this happens?
+
+you> I'm on Chrome 120 on macOS Sonoma.
+[tool call] bugreports___create_bug_report
+bot> Your bug report has been submitted successfully! Your ticket ID is **0b727d67-e7df-4ab7-82c7-66f1dc91e665**. The support team will investigate this issue and get back to you as soon as possible.
+

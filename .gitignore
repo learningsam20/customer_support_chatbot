@@ -18,8 +18,6 @@ build/
 .Python
 pip-wheel-metadata/
 
-# Generated / local eval outputs (canonical copies live under submission/)
-output_eval_dataset.jsonl
 *.log
 
 # IDE / OS

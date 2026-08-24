@@ -58,43 +58,26 @@ Full notes: [`iam-policies/README.md`](iam-policies/README.md).
 ## 3. Configure models (`.env`)
 
 ```bash
-# Chat + judge always from these two vars
-BEDROCK_MODEL_ID=...
-BEDROCK_EVALUATOR_MODEL_ID=...
-
-# Endpoint switch only
-USE_BEDROCK_MANTLE=false   # or true
-# If true:
-# BEDROCK_MANTLE_API_KEY=...
-# optional BEDROCK_MANTLE_BASE_URL=https://bedrock-mantle.us-east-1.api.aws/v1
+BEDROCK_MODEL_ID=...                 # chat — always used by AgentCore harness
+BEDROCK_EVALUATOR_MODEL_ID=...       # judge
+USE_BEDROCK_MANTLE=false             # or true — selects harness apiFormat only
+# If true (optional overrides):
+# BEDROCK_MANTLE_API_FORMAT=chat_completions
+# BEDROCK_MANTLE_API_KEY=...         # only for run_mantle_evaluation.py judge
 ```
 
-### AgentCore / Bedrock Runtime (`USE_BEDROCK_MANTLE=false`)
+Chat **always** calls `InvokeHarness`. The flag only switches the harness model endpoint:
 
-```bash
-BEDROCK_MODEL_ID=us.amazon.nova-pro-v1:0
-BEDROCK_EVALUATOR_MODEL_ID=amazon.nova-pro-v1:0
-USE_BEDROCK_MANTLE=false
-```
+| Flag | Harness endpoint | Example chat id |
+|---|---|---|
+| `false` | Bedrock Runtime (`converse_stream`) | `us.amazon.nova-pro-v1:0` |
+| `true` | Bedrock Mantle (`chat_completions`) | `nvidia.nemotron-nano-9b-v2` |
 
-Then pin the harness after changing the chat model:
+After changing models or the flag, re-pin the harness:
 
 ```bash
 python create_harness.py
 ```
-
-### Bedrock Mantle (`USE_BEDROCK_MANTLE=true`)
-
-```bash
-BEDROCK_MODEL_ID=nvidia.nemotron-nano-9b-v2
-BEDROCK_EVALUATOR_MODEL_ID=nvidia.nemotron-nano-3-30b
-USE_BEDROCK_MANTLE=true
-BEDROCK_MANTLE_API_KEY=...
-```
-
-Use Mantle **catalog** ids only. Nova ids will 404 on Mantle.
-
-Provider labels in submission screenshots should match the flag (**Bedrock** vs **Mantle**).
 
 ---
 
@@ -136,10 +119,7 @@ This runs bootstrap → tool → testing → standout → FAQ ingest → Lambda 
 python chat.py
 ```
 
-- Mantle flag **false** → AgentCore harness + gateway tools  
-- Mantle flag **true** → Mantle chat + local classify / Retrieve / Lambda  
-
-Type `/quit` to exit. Each process uses a fresh `runtimeSessionId`.
+Always uses AgentCore `InvokeHarness` (gateway tools + session traces). Model is Nova/Bedrock Runtime or Mantle per `.env`. Type `/quit` to exit.
 
 ---
 
@@ -178,11 +158,25 @@ Uses `BEDROCK_EVALUATOR_MODEL_ID` as the judge.
 
 ### AgentCore Evaluations console
 
-Batch jobs under **Bedrock → AgentCore → Evaluations** pull **CloudWatch harness session traces**, not the JSONL file.
+Batch / online jobs under **Bedrock → AgentCore → Evaluations** pull CloudWatch **session spans**, not `submission/output_eval_dataset.jsonl`.
 
-- After AgentCore chat traffic, runtime log group  
-  `/aws/bedrock-agentcore/runtimes/harness_support_chatbot-*-DEFAULT` must have data.
-- With **only Mantle** chat, that log group stays empty → console jobs look blank. That is expected; use LLM-as-judge / Bedrock Evaluations JSONL results for submission instead.
+**Why the console looks empty today (this account):**
+
+1. **IAM** — `iam_customer_chat` cannot call AgentCore eval APIs (`ListBatchEvaluations`, `StartBatchEvaluation`, `ListOnlineEvaluationConfigs`, …) or observability setup (`logs:PutResourcePolicy`, `logs:PutDeliverySource`, `xray:UpdateTraceSegmentDestination`, `logs:FilterLogEvents` on `aws/spans`). Update and re-attach:
+   - `iam-policies/02-data-plane.json` (ObservabilitySetup + log read on `aws/spans` / AgentCore groups)
+   - `iam-policies/03-bedrock-agentcore.json` (`AgentCoreEvaluations`)
+2. **No durable harness telemetry** — `/aws/bedrock-agentcore/runtimes/harness_support_chatbot-*-DEFAULT` shows streams but **`storedBytes: 0`**. Empty logs ⇒ empty eval jobs.
+3. **Transaction Search** — one-time per account/region. Without destination `CloudWatchLogs` + `ACTIVE`, spans are not searchable for Evaluations.
+
+Enable CloudWatch logs + traces (Transaction Search + runtime APPLICATION_LOGS/TRACES delivery):
+
+```bash
+python enable_agentcore_observability.py
+```
+
+Then generate harness traffic (`python chat.py` or `python generate-eval-dataset.py ...`) so session spans land in CloudWatch. Course rubric scoring still uses the JSONL + Mantle LLM-as-judge results under `submission/` (see `observations.md`).
+
+Console alternative for Transaction Search: CloudWatch → Settings → Account → X-Ray traces → Enable Transaction Search.
 
 ### Capture submission pack
 

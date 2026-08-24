@@ -83,10 +83,30 @@ def _parse_judge_json(text: str) -> dict:
     except json.JSONDecodeError:
         match = re.search(r"\{[\s\S]*\}", text)
         if match:
+            candidate = match.group(0)
             try:
-                return json.loads(match.group(0))
+                return json.loads(candidate)
             except json.JSONDecodeError:
                 pass
+            # Tolerate near-JSON verdicts (unquoted/mangled keys, stray commas).
+            score_match = re.search(
+                r"['\"]?score['\"]?\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)", candidate
+            )
+            correct_match = re.search(
+                r"['\"]?correct['\"]?\s*[:=]\s*(true|false)", candidate, re.IGNORECASE
+            )
+            if score_match or correct_match:
+                verdict: dict = {}
+                if score_match:
+                    verdict["score"] = float(score_match.group(1))
+                if correct_match:
+                    verdict["correct"] = correct_match.group(1).lower() == "true"
+                reason_match = re.search(r"reason['\"]?\s*[:=]\s*['\"](.+?)['\"]", candidate)
+                if reason_match:
+                    verdict["reason"] = reason_match.group(1)
+                else:
+                    verdict["reason"] = f"repaired malformed judge JSON: {candidate[:200]}"
+                return verdict
     return {"score": 0.0, "correct": False, "reason": f"unparseable: {text[:200]}"}
 
 
@@ -162,28 +182,40 @@ def main() -> None:
 
     scores = [r["score"] for r in results]
     correct_count = sum(1 for r in results if r["correct"])
+    try:
+        dataset_label = str(dataset_path.resolve().relative_to(HERE)).replace("\\", "/")
+    except ValueError:
+        dataset_label = dataset_path.name
+
+    out_path = Path(args.out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    # Always leave a copy next to the results JSON so reviewers can find the
+    # JSONL from the path named in evaluation-results.json.
+    sibling_jsonl = out_path.parent / "output_eval_dataset.jsonl"
+    if dataset_path.resolve() != sibling_jsonl.resolve():
+        sibling_jsonl.write_bytes(dataset_path.read_bytes())
+
     summary = {
         "evaluatedAt": datetime.now(timezone.utc).isoformat(),
         "method": "mantle-llm-as-judge",
         "endpoint": mantle_base_url(),
         "judgeModelId": model,
-        "dataset": str(dataset_path),
+        "dataset": "output_eval_dataset.jsonl",
+        "datasetLocations": [
+            "submission/evidence/output_eval_dataset.jsonl",
+            "submission/output_eval_dataset.jsonl",
+        ],
+        "datasetGeneratedBy": dataset_label,
         "recordCount": len(results),
         "completedCount": len(results),
         "correctCount": correct_count,
         "overallCorrectnessScore": round(sum(scores) / len(scores), 4) if scores else 0.0,
-        "bedrockEvalJobNote": (
-            "Bedrock Evaluations job support-chatbot-eval-20260823-122925 failed "
-            "with evaluator throttling (0 scored records in S3)."
-        ),
     }
 
-    out_path = Path(args.out)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
     payload = {"summary": summary, "results": results}
     out_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
-    summary_path = out_path.parent / "mantle-eval-summary.json"
+    summary_path = out_path.parent / "evaluation-summary.json"
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
     print(

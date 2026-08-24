@@ -26,6 +26,7 @@ from agentcore_common import (
     save_config,
     stack_exists,
     unwrap_resource,
+    use_bedrock_mantle,
     wait_until,
 )
 
@@ -93,7 +94,11 @@ def main() -> None:
         )
 
     harness_id = existing["harnessId"]
-    print(f"Updating harness {harness_id} ({existing.get('status')}) with {MODEL_ID}")
+    provider = "bedrock-mantle" if use_bedrock_mantle() else "bedrock-runtime"
+    print(
+        f"Updating harness {harness_id} ({existing.get('status')}) "
+        f"with {MODEL_ID} via {provider}"
+    )
     kwargs = _harness_kwargs(config, prompt)
 
     def update():

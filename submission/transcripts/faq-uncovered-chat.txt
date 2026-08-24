@@ -1,8 +1,6 @@
-# Captured 2026-08-23T16:35:18.342817+00:00
-# chat_model=nvidia.nemotron-nano-9b-v2
-# provider=Amazon Bedrock Mantle (us-east-1)
+# Captured 2026-08-24T02:51:38.454503+00:00
+# harness=support_chatbot-UyiUGCB6nx
 
 you> Do you price-match Amazon?
-[tool call] classify_message
-[tool call] faqkb___Retrieve
-bot> I don't have information about price-matching policies in our FAQ. This is an uncovered question that requires human support. Please call us at 1-800-555-0147 (Monday–Friday) for assistance with pricing inquiries.
+bot> I can't help with that here. Please call human support at 1-800-555-0147 (Monday–Friday).
+

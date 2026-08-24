@@ -28,6 +28,7 @@ def main() -> None:
     _run("setup_standout.py")
     _run("test_lambda.py")
     _run("create_harness.py")
+    _run("enable_agentcore_observability.py")
     print("\nSetup complete. Next: python chat.py")
 
 

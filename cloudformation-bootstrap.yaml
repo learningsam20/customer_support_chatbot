@@ -7,6 +7,12 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: Bootstrap IAM — CloudFormation execution role with Bedrock, AgentCore, S3, and IAM
 
+Parameters:
+  EvalUserName:
+    Type: String
+    Default: iam_customer_chat
+    Description: Caller identity that runs AgentCore evaluations.
+
 Resources:
 
   CloudFormationExecutionRole:
@@ -45,6 +51,27 @@ Resources:
                   - iam:UpdateAssumeRolePolicy
                   - iam:PassRole
                 Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/*
+              - Sid: ManagedPoliciesForEvals
+                Effect: Allow
+                Action:
+                  - iam:CreatePolicy
+                  - iam:DeletePolicy
+                  - iam:CreatePolicyVersion
+                  - iam:DeletePolicyVersion
+                  - iam:SetDefaultPolicyVersion
+                  - iam:GetPolicy
+                  - iam:GetPolicyVersion
+                  - iam:ListPolicyVersions
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:policy/support-chatbot-*
+              - Sid: AttachEvalPolicyToCaller
+                Effect: Allow
+                Action:
+                  - iam:GetUser
+                  - iam:AttachUserPolicy
+                  - iam:DetachUserPolicy
+                Resource:
+                  - !Sub arn:aws:iam::${AWS::AccountId}:user/${EvalUserName}
+                  - !Sub arn:aws:iam::${AWS::AccountId}:policy/support-chatbot-*
               - Sid: S3Buckets
                 Effect: Allow
                 Action:
@@ -149,6 +176,35 @@ Resources:
                   - logs:DeleteLogGroup
                   - logs:TagLogGroup
                   - logs:TagResource
+                  - logs:PutResourcePolicy
+                  - logs:DescribeResourcePolicies
+                  - logs:DeleteResourcePolicy
+                  - logs:PutDeliverySource
+                  - logs:GetDeliverySource
+                  - logs:DeleteDeliverySource
+                  - logs:DescribeDeliverySources
+                  - logs:PutDeliveryDestination
+                  - logs:GetDeliveryDestination
+                  - logs:DeleteDeliveryDestination
+                  - logs:DescribeDeliveryDestinations
+                  - logs:CreateDelivery
+                  - logs:GetDelivery
+                  - logs:DeleteDelivery
+                  - logs:DescribeDeliveries
+                  - logs:FilterLogEvents
+                  - logs:GetLogEvents
+                  - logs:StartQuery
+                  - logs:GetQueryResults
+                Resource: '*'
+              - Sid: XRayTransactionSearch
+                Effect: Allow
+                Action:
+                  - xray:GetTraceSegmentDestination
+                  - xray:UpdateTraceSegmentDestination
+                  - xray:GetIndexingRules
+                  - xray:UpdateIndexingRule
+                  - xray:PutTraceSegments
+                  - xray:PutTelemetryRecords
                 Resource: '*'
               - Sid: DynamoDbForToolStack
                 Effect: Allow

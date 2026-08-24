@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Interactive terminal client for one fresh harness conversation.
 
-Each run starts a new runtimeSessionId so turns in this session stay
-together, but they do not leak into the next chat.py process.
+Always calls AgentCore InvokeHarness. The harness model is Bedrock Runtime
+or Bedrock Mantle based on USE_BEDROCK_MANTLE / BEDROCK_MODEL_ID in .env.
 """
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ import sys
 import uuid
 
 from agentcore_common import (
+    MODEL_ID,
     REGION,
     invoke_harness,
-    load_config,
     require_config,
     use_bedrock_mantle,
 )
@@ -24,20 +24,13 @@ def main() -> None:
     parser.add_argument("--region", default=REGION)
     args = parser.parse_args()
 
-    if use_bedrock_mantle():
-        config = load_config()
-        if not config.get("lambda_function_arn") or not config.get("knowledge_base_id"):
-            raise SystemExit(
-                "Mantle mode needs lambda_function_arn and knowledge_base_id in "
-                "agentcore_config.json (deploy tool + standout stacks first)."
-            )
-        endpoint = "bedrock-mantle"
-    else:
-        config = require_config("harness_arn", "gateway_arn")
-        endpoint = "bedrock-agentcore"
-
+    config = require_config("harness_arn", "gateway_arn")
+    provider = "bedrock-mantle" if use_bedrock_mantle() else "bedrock-runtime"
     session_id = str(uuid.uuid4())
-    print(f"New conversation ({session_id}) via {endpoint}. Type /quit to exit.\n")
+    print(
+        f"New conversation ({session_id}) via AgentCore harness "
+        f"({provider}, model={MODEL_ID}). Type /quit to exit.\n"
+    )
 
     while True:
         try:
@@ -51,31 +44,18 @@ def main() -> None:
             return
 
         print("bot> ", end="", flush=True)
-        seen_tools = set()
-
-        def on_text(chunk: str) -> None:
-            sys.stdout.write(chunk)
-            sys.stdout.flush()
-
-        def on_tool(name: str) -> None:
-            if name not in seen_tools:
-                seen_tools.add(name)
-                sys.stdout.write(f"\n[tool call] {name}\n")
-                sys.stdout.flush()
-
         result = invoke_harness(
             user,
             runtime_session_id=session_id,
             config=config,
-            on_text=on_text,
-            on_tool=on_tool,
+            on_text=lambda t: print(t, end="", flush=True),
+            on_tool=lambda n: print(f"\n[tool call] {n}", flush=True),
         )
-        if result["errors"]:
-            print(f"\n[error] {'; '.join(result['errors'])}")
-        elif not result["text"]:
-            print()
-        else:
-            print()
+        if not result.get("text"):
+            print("(no text)", end="")
+        print()
+        for err in result.get("errors") or []:
+            print(f"[error] {err}", file=sys.stderr)
 
 
 if __name__ == "__main__":

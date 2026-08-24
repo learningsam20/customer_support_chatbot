@@ -232,6 +232,16 @@ Resources:
                   - logs:PutLogEvents
                   - logs:DescribeLogStreams
                   - logs:DescribeLogGroups
+                  - logs:PutResourcePolicy
+                  - logs:DescribeResourcePolicies
+                Resource: '*'
+              - Sid: XRayTraces
+                Effect: Allow
+                Action:
+                  - xray:PutTraceSegments
+                  - xray:PutTelemetryRecords
+                  - xray:GetSamplingRules
+                  - xray:GetSamplingTargets
                 Resource: '*'
               - Sid: AgentCoreWorkloadIdentity
                 Effect: Allow
@@ -252,7 +262,10 @@ Resources:
                   - bedrock-agentcore:ListEvents
                   - bedrock-agentcore:ListActors
                   - bedrock-agentcore:ListSessions
+                  - bedrock-agentcore:CreateMemory
                   - bedrock-agentcore:GetMemory
+                  - bedrock-agentcore:UpdateMemory
+                  - bedrock-agentcore:DeleteMemory
                   - bedrock-agentcore:GetMemoryRecord
                   - bedrock-agentcore:ListMemoryRecords
                   - bedrock-agentcore:RetrieveMemoryRecords
@@ -265,9 +278,16 @@ Resources:
                 Effect: Allow
                 Action:
                   - bedrock-mantle:CreateInference
-                  - bedrock-mantle:CallWithBearerToken
+                  - bedrock-mantle:GetInference
+                  - bedrock-mantle:ListModels
+                  - bedrock-mantle:GetModel
                 Resource:
-                  - !Sub arn:aws:bedrock-mantle:${AWS::Region}:${AWS::AccountId}:project/default
+                  - !Sub arn:aws:bedrock-mantle:${AWS::Region}:${AWS::AccountId}:project/*
+              - Sid: BedrockMantleBearerToken
+                Effect: Allow
+                Action:
+                  - bedrock-mantle:CallWithBearerToken
+                Resource: '*'
 
   SupportGateway:
     Type: AWS::BedrockAgentCore::Gateway
@@ -293,23 +313,36 @@ Resources:
             ToolSchema:
               InlinePayload:
                 - Name: create_bug_report
-                  Description: File a customer bug report. Call only after the customer has provided a description, steps to reproduce, and their environment.
+                  Description: >
+                    File a customer bug report ONLY after the customer has clearly
+                    provided description, stepsToReproduce, and environment in their
+                    own words. Pass customerMessage as an exact copy of those customer
+                    messages with no additions. Never invent or guess any field. If
+                    steps or environment are missing from the customer text, do not
+                    call this tool — ask the customer instead.
                   InputSchema:
                     Type: object
                     Properties:
                       description:
                         Type: string
-                        Description: The bug in the customer's words.
+                        Description: Exact bug description from the customer (do not invent).
                       stepsToReproduce:
                         Type: string
-                        Description: Steps that reproduce the issue.
+                        Description: Exact reproduction steps from the customer (do not invent).
                       environment:
                         Type: string
-                        Description: Browser, OS, or device the customer was using.
+                        Description: Exact browser/OS/device from the customer (do not invent).
+                      customerMessage:
+                        Type: string
+                        Description: >
+                          Verbatim customer message text used as the source of the
+                          fields above. Do not add browser, OS, steps, or other details
+                          that the customer did not write.
                     Required:
                       - description
                       - stepsToReproduce
                       - environment
+                      - customerMessage
 
   FaqKbTarget:
     Type: AWS::BedrockAgentCore::GatewayTarget

@@ -2,11 +2,13 @@
 
 Amazon Bedrock **AgentCore** support agent for a fictional online shop. It classifies each message, files bug tickets, answers FAQ questions from a managed knowledge base, and hands off everything else to a human phone line.
 
+Classic / legacy **Bedrock Flows** is not used (deprecated). Reviewers: see [`submission/observations.md`](submission/observations.md) for how this maps to the Flows-oriented rubric.
+
 | | |
 |---|---|
 | **Region** | `us-east-1` |
 | **Agent** | `support_chatbot` (AgentCore harness) |
-| **Eval score** | **0.975** overall · **8 / 8** correct |
+| **Eval score** | **0.9875** overall · **8 / 8** correct |
 | **Chat model** | `nvidia.nemotron-nano-9b-v2` |
 | **Judge model** | `nvidia.nemotron-nano-3-30b` |
 | **Provider** | Amazon Bedrock Mantle (`USE_BEDROCK_MANTLE=true`) |
@@ -36,12 +38,12 @@ The agent routes every customer turn through a structured `classify_message` too
 
 A Bedrock **guardrail** runs on every user message before the model loop.
 
-Chat can run on either:
+Chat **always** uses AgentCore `InvokeHarness`. `USE_BEDROCK_MANTLE` only selects the harness model endpoint:
 
-- **AgentCore harness** (`USE_BEDROCK_MANTLE=false`) with Nova/Bedrock model IDs, or  
-- **Bedrock Mantle** (`USE_BEDROCK_MANTLE=true`) with Mantle catalog model IDs and local tool execution.
+- `false` → Bedrock Runtime (`converse_stream`), e.g. Nova  
+- `true` → Bedrock Mantle (`chat_completions`), e.g. Nemotron  
 
-`BEDROCK_MODEL_ID` is always the chat model; `BEDROCK_EVALUATOR_MODEL_ID` is always the judge. The flag only selects the provider/endpoint.
+`BEDROCK_MODEL_ID` is the chat model; `BEDROCK_EVALUATOR_MODEL_ID` is the judge.
 
 ---
 
@@ -49,15 +51,15 @@ Chat can run on either:
 
 | Layer | Technology |
 |---|---|
-| Agent runtime | Amazon Bedrock AgentCore harness + gateway |
-| Alternate chat API | Amazon Bedrock Mantle (OpenAI-compatible) |
-| Models | Configurable via `.env` (Nova Pro/Lite or Mantle catalog, e.g. Nemotron) |
-| Tools | Lambda `create_bug_report`, KB `Retrieve`, inline `classify_message` |
+| Agent runtime | Amazon Bedrock AgentCore harness + gateway (always) |
+| Model endpoints | Bedrock Runtime or Bedrock Mantle (via harness `apiFormat`) |
+| Models | Configurable via `.env` (Nova or Mantle catalog ids) |
+| Tools | Gateway: Lambda `create_bug_report`, KB `Retrieve`, inline `classify_message` |
 | Memory / tickets | Amazon DynamoDB |
 | FAQ | S3 + Bedrock managed Knowledge Base |
 | Safety | Bedrock Guardrail |
 | IaC | CloudFormation (bootstrap, tool, testing, standout) |
-| Eval | BYOI JSONL + Bedrock Evaluations **or** Mantle LLM-as-judge |
+| Eval | BYOI JSONL + Bedrock Evaluations, Mantle LLM-as-judge, and/or AgentCore Evaluations |
 | Client | Python 3, boto3 ≥ 1.43, `chat.py` |
 
 ---
@@ -98,7 +100,7 @@ python chat.py
 | FAQ uncovered | retrieve → no explicit hit | Phone hand-off |
 | Other / injection | classify → other | Phone hand-off, no ticket, no prompt leak |
 
-Prompt source of truth: [`system_prompt.txt`](system_prompt.txt).
+Prompt source of truth: [`system_prompt.txt`](system_prompt.txt). Classification is prompt + `classify_message` only (no keyword override). Covered FAQ keeps the original question after classify so `faqkb___Retrieve` can run.
 
 ---
 
@@ -106,18 +108,18 @@ Prompt source of truth: [`system_prompt.txt`](system_prompt.txt).
 
 | Metric | Value |
 |---|---|
-| Overall correctness | [**0.975**](submission/evidence/evaluation-summary.json) |
+| Overall correctness | [**0.9875**](submission/evidence/evaluation-summary.json) |
 | Correct / completed | **8 / 8** |
-| Dataset | [`submission/output_eval_dataset.jsonl`](submission/output_eval_dataset.jsonl) |
+| Dataset | [`submission/evidence/output_eval_dataset.jsonl`](submission/evidence/output_eval_dataset.jsonl) (also [`submission/output_eval_dataset.jsonl`](submission/output_eval_dataset.jsonl), [`output_eval_dataset.jsonl`](output_eval_dataset.jsonl)) |
 | Per-record scores | [`submission/evidence/evaluation-results.json`](submission/evidence/evaluation-results.json) |
 | Observations | [`submission/observations.md`](submission/observations.md) |
 | Screenshot | [`submission/screenshots/06-bedrock-evaluation.png`](submission/screenshots/06-bedrock-evaluation.png) |
 
-**Eval path used for this score:** Mantle LLM-as-judge (`run_mantle_evaluation.py`) because `USE_BEDROCK_MANTLE=true`.
+**Eval path used for this score:** Mantle LLM-as-judge (`run_mantle_evaluation.py`) with Mantle judge id.
 
-**AgentCore Evaluations console:** scores CloudWatch harness traces. It stays empty when chat only used Mantle (no harness log bytes). That does not block submission — use the JSONL + judge results above.
+**AgentCore Evaluations:** after harness traffic (including Mantle-via-harness), batch jobs can score CloudWatch session traces.
 
-**Bedrock Evaluations API:** use `run_evaluation.py` when the flag is false and the judge id is a Bedrock foundation model.
+**Bedrock Evaluations API:** `run_evaluation.py` when the judge id is a Bedrock foundation model.
 
 ---
 
@@ -129,13 +131,13 @@ Packaged under [`submission/`](submission/README.md):
 |---|---|
 | Route transcripts | [`submission/transcripts/`](submission/transcripts/) |
 | Screenshots | [`submission/screenshots/`](submission/screenshots/) |
-| Eval JSONL | [`submission/output_eval_dataset.jsonl`](submission/output_eval_dataset.jsonl) |
+| Eval JSONL | [`submission/evidence/output_eval_dataset.jsonl`](submission/evidence/output_eval_dataset.jsonl) (also [`submission/output_eval_dataset.jsonl`](submission/output_eval_dataset.jsonl)) |
 | Eval HTML | [`submission/evidence/html/06-evaluation-results.html`](submission/evidence/html/06-evaluation-results.html) |
 | System prompt copy | [`submission/system_prompt.txt`](submission/system_prompt.txt) |
 | FAQ copy | [`submission/online_shop_faq.md`](submission/online_shop_faq.md) |
 | Test suites | [`submission/harness-tests.json`](submission/harness-tests.json), [`flow-tests.json`](submission/flow-tests.json) |
 
-Rubric checklist is tracked in [`submission/README.md`](submission/README.md). **Ready to submit** with current evidence (eval 8/8, transcripts, DynamoDB, screenshots, observations).
+Rubric checklist is tracked in [`submission/README.md`](submission/README.md). **Ready to submit** with current evidence (eval 8/8 · 0.9875, JSONL at `output_eval_dataset.jsonl` / `submission/output_eval_dataset.jsonl` / `submission/evidence/output_eval_dataset.jsonl`, transcripts, DynamoDB, screenshots, observations).
 
 ---
 
@@ -152,7 +154,7 @@ cloudformation-*.yaml    # IaC
 iam-policies/            # managed policies for the deploy user
 create_bug_report.py     # Lambda source (embedded into tool template)
 chat.py                  # interactive client
-mantle_client.py         # Mantle path + local tools
+mantle_client.py         # Mantle HTTP helpers for LLM-as-judge only
 agentcore_common.py      # shared AWS helpers
 generate-eval-dataset.py
 run_evaluation.py        # Bedrock Evaluations job

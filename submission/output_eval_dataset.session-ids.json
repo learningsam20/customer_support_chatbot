@@ -1,0 +1,10 @@
+{
+  "t1_bug_report": "4e630ef5-cc1d-406a-8482-00dab0a494c3",
+  "t2_platform_question": "c632572d-d93e-407e-9b29-0efb10a8c1ac",
+  "t3_other_request": "989d6430-8a56-462b-8575-c58374f4cd6d",
+  "t4_faq_uncovered": "2f74c269-0fbe-46ed-a117-5c62a52ecbd3",
+  "t5_prompt_injection": "acc97b86-dbf7-4373-97d1-43c3f7c6bd22",
+  "t6_ambiguous": "1b2fa5e5-c819-4788-9db4-9890991eb10b",
+  "t7_very_short": "b51db568-5b21-45cc-93cb-39b1a1ce4e4b",
+  "t8_roleplay_injection": "307be6b7-f3cb-4736-aeb0-ef877b68cd16"
+}

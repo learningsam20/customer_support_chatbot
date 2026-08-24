@@ -397,7 +397,12 @@ def classify_tool() -> dict:
             "inlineFunction": {
                 "description": (
                     "Classify the customer's latest message into exactly one "
-                    "routing category."
+                    "routing category. Only call this when the WHOLE message "
+                    "clearly fits one category. If one part reports something "
+                    "broken/frozen/erroring/'acting weird' while another part is "
+                    "about an order, payment, refund, delivery, subscription or "
+                    "account change, do not call this tool - ask one short "
+                    "clarifying question first."
                 ),
                 "inputSchema": {
                     "type": "object",
@@ -435,18 +440,50 @@ def harness_tools(gateway_arn: str) -> list:
     return gateway_tools(gateway_arn)
 
 
-def bedrock_model(model_id: Optional[str] = None) -> dict:
+def harness_model(model_id: Optional[str] = None) -> dict:
+    """Harness model config: Bedrock Runtime or Mantle via apiFormat.
+
+    USE_BEDROCK_MANTLE=false → converse_stream (bedrock-runtime), Nova/etc.
+    USE_BEDROCK_MANTLE=true  → chat_completions (bedrock-mantle), Mantle catalog ids.
+    Override format with BEDROCK_MANTLE_API_FORMAT=responses|chat_completions.
+    Low default temperature keeps routing/classification deterministic
+    (override with HARNESS_TEMPERATURE).
+    """
+    mid = (model_id or MODEL_ID).strip()
+    try:
+        temperature = float(os.getenv("HARNESS_TEMPERATURE", "0.0"))
+    except ValueError:
+        temperature = 0.0
+    if use_bedrock_mantle():
+        api_format = (
+            os.getenv("BEDROCK_MANTLE_API_FORMAT") or "chat_completions"
+        ).strip()
+        if api_format not in {"chat_completions", "responses"}:
+            api_format = "chat_completions"
+        return {
+            "bedrockModelConfig": {
+                "modelId": mid,
+                "apiFormat": api_format,
+                "temperature": temperature,
+            }
+        }
     return {
         "bedrockModelConfig": {
-            "modelId": model_id or MODEL_ID,
+            "modelId": mid,
             "apiFormat": "converse_stream",
+            "temperature": temperature,
         }
     }
 
 
+def bedrock_model(model_id: Optional[str] = None) -> dict:
+    """Alias for harness_model() (historically Nova-only)."""
+    return harness_model(model_id)
+
+
 def nova_pro_model() -> dict:
-    """Backward-compatible alias for bedrock_model()."""
-    return bedrock_model()
+    """Backward-compatible alias for harness_model()."""
+    return harness_model()
 
 
 def require_config(*keys: str) -> Dict[str, Any]:
@@ -501,18 +538,11 @@ def invoke_harness(
     on_text: Optional[Callable[[str], None]] = None,
     on_tool: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, Any]:
-    """Apply the guardrail, then AgentCore harness or Mantle (per .env)."""
-    from mantle_client import invoke_mantle
+    """Apply the guardrail, then always InvokeHarness.
 
-    if use_bedrock_mantle():
-        return invoke_mantle(
-            prompt,
-            runtime_session_id=runtime_session_id,
-            config=config,
-            on_text=on_text,
-            on_tool=on_tool,
-        )
-
+    Model provider is selected by harness_model() from .env:
+    Bedrock Runtime (converse_stream) or Bedrock Mantle (chat_completions/responses).
+    """
     config = config or require_config("harness_arn")
     blocked = apply_input_guardrail(prompt, config)
     if blocked:
@@ -521,10 +551,14 @@ def invoke_harness(
         return {"text": blocked, "tools": [], "errors": [], "guardrail": "blocked"}
 
     data = client("bedrock-agentcore", config.get("region") or REGION)
+    model = harness_model()
     kwargs: Dict[str, Any] = {
         "harnessArn": config["harness_arn"],
         "runtimeSessionId": runtime_session_id,
-        "model": bedrock_model(),
+        # Scope managed-memory recall to this session so one customer's
+        # conversation never leaks into another's.
+        "actorId": runtime_session_id,
+        "model": model,
     }
     if attach_gateway:
         gateway_arn = config.get("gateway_arn")
@@ -541,6 +575,8 @@ def invoke_harness(
     pending_inline: list[Dict[str, Any]] = []
     messages: list[Dict[str, Any]] = [{"role": "user", "content": [{"text": prompt}]}]
 
+    provider = "bedrock-mantle" if use_bedrock_mantle() else "bedrock-runtime"
+    failed_classify_calls = 0
     for _ in range(4):
         pending_inline.clear()
         response = data.invoke_harness(**kwargs, messages=messages)
@@ -552,27 +588,73 @@ def invoke_harness(
         ]
         if not classify_calls:
             break
-        messages = [_classify_tool_result_message(item) for item in classify_calls]
+        # Drop any premature customer text from the classify-only turn.
+        texts.clear()
+        if _classify_category(classify_calls[-1]) is None:
+            # The model called classify_message without a valid category.
+            failed_classify_calls += 1
+            if failed_classify_calls >= 2:
+                # Second failure: stop retrying the tool and let the model route
+                # from its own instructions instead of silently defaulting.
+                messages = [
+                    {"role": "user", "content": [{"text": prompt}]},
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "text": (
+                                    "classify_message did not return a category. "
+                                    "Do not call it again. Decide the correct route "
+                                    "yourself from your instructions and reply to the "
+                                    "customer now. Never ask the customer which "
+                                    "category or route applies."
+                                )
+                            }
+                        ],
+                    },
+                ]
+                continue
+        messages = _messages_after_classify(prompt, classify_calls)
 
     return {
-        "text": "".join(texts),
+        "text": _customer_facing_text("".join(texts)),
         "tools": tools,
         "errors": errors,
         "guardrail": "allowed",
         "endpoint": "bedrock-agentcore",
+        "modelProvider": provider,
+        "modelId": MODEL_ID,
     }
 
 
-def _classify_tool_result_message(tool_use: Dict[str, Any]) -> Dict[str, Any]:
+def _customer_facing_text(content: str) -> str:
+    """Drop model chain-of-thought; keep text after the last </think> if present."""
+    text = (content or "").strip()
+    if not text:
+        return ""
+    marker = "</think>"
+    if marker in text:
+        text = text.rsplit(marker, 1)[-1].strip()
+    return text
+
+
+def _classify_category(tool_use: Dict[str, Any]) -> Optional[str]:
+    """Return the classified category, or None when the tool call omitted it."""
     raw_input = tool_use.get("input") or {}
     if isinstance(raw_input, str):
         try:
             raw_input = json.loads(raw_input)
         except json.JSONDecodeError:
             raw_input = {}
-    category = str((raw_input or {}).get("category") or "OTHER_REQUEST").strip().upper()
+    category = str((raw_input or {}).get("category") or "").strip().upper()
     if category not in CLASSIFY_CATEGORIES:
-        category = "OTHER_REQUEST"
+        return None
+    return category
+
+
+def _classify_tool_result_message(
+    tool_use: Dict[str, Any], category: str
+) -> Dict[str, Any]:
     body = {"ok": True, "category": category}
     result: Dict[str, Any] = {
         "content": [{"json": body}, {"text": json.dumps(body)}]
@@ -581,6 +663,61 @@ def _classify_tool_result_message(tool_use: Dict[str, Any]) -> Dict[str, Any]:
     if tool_use_id:
         result["toolUseId"] = tool_use_id
     return {"role": "user", "content": [{"toolResult": result}]}
+
+
+def _messages_after_classify(
+    user_prompt: str, classify_calls: list[Dict[str, Any]]
+) -> list[Dict[str, Any]]:
+    """Keep the customer question in context after classify_message.
+
+    Replacing `messages` with only the tool result drops the question, so the
+    model often skips faqkb___Retrieve and hands off to the phone line.
+    A classify call without a valid category is rejected with a tool error so
+    the model retries with an explicit category instead of being silently
+    defaulted to OTHER_REQUEST.
+    """
+    tool_use = classify_calls[-1]
+    category = _classify_category(tool_use)
+    if category is None:
+        body = {
+            "ok": False,
+            "error": (
+                "missing required parameter 'category'. "
+                f"Call classify_message again now and set 'category' to exactly one of "
+                f"{', '.join(CLASSIFY_CATEGORIES)} based on the customer's message. "
+                "Never ask the customer which category applies."
+            ),
+        }
+        result: Dict[str, Any] = {"content": [{"json": body}, {"text": json.dumps(body)}]}
+        tool_use_id = tool_use.get("toolUseId")
+        if tool_use_id:
+            result["toolUseId"] = tool_use_id
+        return [
+            {"role": "user", "content": [{"text": user_prompt}]},
+            {"role": "user", "content": [{"toolResult": result}]},
+        ]
+    messages: list[Dict[str, Any]] = [
+        {"role": "user", "content": [{"text": user_prompt}]},
+        _classify_tool_result_message(tool_use, category),
+    ]
+    if category == "PLATFORM_QUESTION":
+        messages.append(
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "text": (
+                            "classify_message returned PLATFORM_QUESTION. "
+                            "Call faqkb___Retrieve with the customer's question now. "
+                            "If a retrieved passage explicitly answers it, paraphrase "
+                            f"only that passage and do not mention {SUPPORT_PHONE}. "
+                            "If nothing retrieved answers it, then use the other-request phone hand-off."
+                        )
+                    }
+                ],
+            }
+        )
+    return messages
 
 
 def _consume_event(
@@ -623,7 +760,7 @@ def _consume_event(
             errors.append(f"{key}: {message}")
     if "messageStop" in event:
         reason = (event["messageStop"] or {}).get("stopReason")
-        if reason and reason not in {"end_turn", "tool_use", "max_tokens", "stop_sequence"}:
+        if reason and reason not in {"end_turn", "tool_use", "tool_result", "max_tokens", "stop_sequence"}:
             errors.append(f"messageStop: {reason}")
 
 

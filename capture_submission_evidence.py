@@ -163,30 +163,26 @@ def run_eval(config: dict) -> None:
     ]
     print("Running", " ".join(cmd))
     run(cmd, check=True, cwd=HERE)
+    evidence_copy = EVIDENCE / "output_eval_dataset.jsonl"
+    evidence_copy.write_bytes(out.read_bytes())
+    print(f"Copied dataset to {evidence_copy}")
 
+    # Mantle catalog judge ids are not valid for Bedrock Evaluations API.
     if use_bedrock_mantle():
         mantle_cmd = [
             sys.executable,
             str(HERE / "run_mantle_evaluation.py"),
             "--dataset",
             str(out),
+            "--out",
+            str(EVIDENCE / "evaluation-results.json"),
         ]
         print("Running", " ".join(mantle_cmd))
         run(mantle_cmd, check=True, cwd=HERE)
 
 
 def main() -> None:
-    from agentcore_common import use_bedrock_mantle
-
-    if use_bedrock_mantle():
-        config = load_config()
-        if not config.get("lambda_function_arn") or not config.get("knowledge_base_id"):
-            raise SystemExit(
-                "Mantle mode needs lambda_function_arn and knowledge_base_id "
-                "in agentcore_config.json"
-            )
-    else:
-        config = require_config("harness_arn", "gateway_arn")
+    config = require_config("harness_arn", "gateway_arn")
     dump_stack_outputs(config)
     dump_dynamodb(config)
 

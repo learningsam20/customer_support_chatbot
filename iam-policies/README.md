@@ -29,7 +29,23 @@ Repeat for each of the three files in this folder:
 3. Create policy
 4. IAM → **Users** → `iam_customer_chat` → **Add permissions** → **Attach policies directly** → select the three policies → Add
 
+If the policies already exist, open each managed policy → **Edit** → replace JSON with the latest file (required for AgentCore Evaluations / observability).
+
 If you previously saved a broken inline policy on the user, delete that inline policy first so it does not confuse the editor.
+
+### AgentCore Evaluations / empty console
+
+`02-data-plane.json` includes **ObservabilitySetup** (Transaction Search + log delivery) and read access to `aws/spans` / AgentCore runtime log groups.
+
+`03-bedrock-agentcore.json` includes **AgentCoreEvaluations** (batch + online evaluation APIs).
+
+After attaching those policies, enable log/trace delivery:
+
+```bash
+python enable_agentcore_observability.py
+```
+
+This submission is scored with the BYOI JSONL + Mantle LLM-as-judge path under `submission/`. AgentCore console batch jobs are optional.
 
 ## Attach with CLI (admin identity)
 
