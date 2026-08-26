@@ -2,7 +2,7 @@
 
 Amazon Bedrock **AgentCore** support agent for a fictional online shop. It classifies each message, files bug tickets, answers FAQ questions from a managed knowledge base, and hands off everything else to a human phone line.
 
-Classic / legacy **Bedrock Flows** is not used (deprecated). Reviewers: see [`submission/observations.md`](submission/observations.md) for how this maps to the Flows-oriented rubric.
+Classic / legacy **Bedrock Flows** is not used (deprecated). For implementation details, see [`submission/observations.md`](submission/observations.md).
 
 | | |
 |---|---|
@@ -23,7 +23,7 @@ Classic / legacy **Bedrock Flows** is not used (deprecated). Reviewers: see [`su
 - [Setup](#setup)
 - [Agent behavior](#agent-behavior)
 - [Evaluation results](#evaluation-results)
-- [Submission artefacts](#submission-artefacts)
+- [Project artefacts](#project-artefacts)
 - [Repository layout](#repository-layout)
 
 ---
@@ -123,7 +123,7 @@ Prompt source of truth: [`system_prompt.txt`](system_prompt.txt). Classification
 
 ---
 
-## Submission artefacts
+## Project artefacts
 
 Packaged under [`submission/`](submission/README.md):
 
@@ -137,7 +137,7 @@ Packaged under [`submission/`](submission/README.md):
 | FAQ copy | [`submission/online_shop_faq.md`](submission/online_shop_faq.md) |
 | Test suites | [`submission/harness-tests.json`](submission/harness-tests.json), [`flow-tests.json`](submission/flow-tests.json) |
 
-Rubric checklist is tracked in [`submission/README.md`](submission/README.md). **Ready to submit** with current evidence (eval 8/8 · 0.9875, JSONL at `output_eval_dataset.jsonl` / `submission/output_eval_dataset.jsonl` / `submission/evidence/output_eval_dataset.jsonl`, transcripts, DynamoDB, screenshots, observations).
+Requirements checklist is tracked in [`submission/README.md`](submission/README.md). **Ready to deploy** with current evidence (eval 8/8 · 0.9875, JSONL at `output_eval_dataset.jsonl` / `submission/output_eval_dataset.jsonl` / `submission/evidence/output_eval_dataset.jsonl`, transcripts, DynamoDB, screenshots, observations).
 
 ---
 
@@ -160,7 +160,7 @@ generate-eval-dataset.py
 run_evaluation.py        # Bedrock Evaluations job
 run_mantle_evaluation.py # Mantle LLM-as-judge
 capture_submission_evidence.py
-submission/              # rubric evidence pack
+submission/              # project evidence pack
 ```
 
 Teardown: `python teardown.py`.

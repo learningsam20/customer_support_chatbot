@@ -22,7 +22,7 @@ def main() -> None:
     parser.add_argument(
         "--out-jsonl",
         default="submission/output_eval_dataset.jsonl",
-        help="BYOI JSONL path (kept under submission/ so reviewers can find it)",
+        help="BYOI JSONL path (saved under submission/ for traceability)",
     )
     parser.add_argument("--region", default=REGION)
     args = parser.parse_args()

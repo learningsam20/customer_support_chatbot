@@ -133,7 +133,7 @@ python generate-eval-dataset.py \
   --out-jsonl submission/output_eval_dataset.jsonl
 ```
 
-Also keep copies of `harness-tests.json` / `flow-tests.json` under `submission/` for the rubric.
+Also keep copies of `harness-tests.json` / `flow-tests.json` under `submission/` for traceability.
 
 ### Score the dataset
 
@@ -174,7 +174,7 @@ Enable CloudWatch logs + traces (Transaction Search + runtime APPLICATION_LOGS/T
 python enable_agentcore_observability.py
 ```
 
-Then generate harness traffic (`python chat.py` or `python generate-eval-dataset.py ...`) so session spans land in CloudWatch. Course rubric scoring still uses the JSONL + Mantle LLM-as-judge results under `submission/` (see `observations.md`).
+Then generate harness traffic (`python chat.py` or `python generate-eval-dataset.py ...`) so session spans land in CloudWatch. Evaluation uses the JSONL + Mantle LLM-as-judge results under `submission/` (see `observations.md`).
 
 Console alternative for Transaction Search: CloudWatch → Settings → Account → X-Ray traces → Enable Transaction Search.
 

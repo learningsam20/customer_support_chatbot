@@ -189,8 +189,8 @@ def main() -> None:
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    # Always leave a copy next to the results JSON so reviewers can find the
-    # JSONL from the path named in evaluation-results.json.
+    # Always leave a copy next to the results JSON so the dataset is
+    # discoverable from the path named in evaluation-results.json.
     sibling_jsonl = out_path.parent / "output_eval_dataset.jsonl"
     if dataset_path.resolve() != sibling_jsonl.resolve():
         sibling_jsonl.write_bytes(dataset_path.read_bytes())

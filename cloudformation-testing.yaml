@@ -12,7 +12,7 @@ Resources:
   EvalDatasetBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Sub udacity-agentic-engineer-c1-eval-${AWS::AccountId}
+      BucketName: !Sub agentic-engineer-c1-eval-${AWS::AccountId}
 
   BedrockEvalRole:
     Type: AWS::IAM::Role

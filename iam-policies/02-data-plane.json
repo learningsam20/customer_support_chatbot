@@ -24,8 +24,8 @@
         "s3:AbortMultipartUpload"
       ],
       "Resource": [
-        "arn:aws:s3:::udacity-agentic-engineer-c1-eval-426084279197",
-        "arn:aws:s3:::udacity-agentic-engineer-c1-eval-426084279197/*",
+        "arn:aws:s3:::agentic-engineer-c1-eval-426084279197",
+        "arn:aws:s3:::agentic-engineer-c1-eval-426084279197/*",
         "arn:aws:s3:::bug-report-standout-stack-*",
         "arn:aws:s3:::bug-report-standout-stack-*/*"
       ]

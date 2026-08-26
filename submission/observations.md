@@ -11,7 +11,7 @@ Latest live dataset recapture + judge run: **2026-08-24 02:43 UTC** (prompt-only
 | Next to the results JSON | [`evidence/output_eval_dataset.jsonl`](evidence/output_eval_dataset.jsonl) |
 | Next to `flow-tests.json` | [`output_eval_dataset.jsonl`](output_eval_dataset.jsonl) |
 | Repo root (script default name) | [`../output_eval_dataset.jsonl`](../output_eval_dataset.jsonl) |
-| S3 | `s3://udacity-agentic-engineer-c1-eval-426084279197/output_eval_dataset.jsonl` |
+| S3 | `s3://agentic-engineer-c1-eval-426084279197/output_eval_dataset.jsonl` |
 
 **Mantle LLM-as-judge (dataset run 2026-08-24 02:43 UTC):** **0.9875 (8/8 correct)**. Dataset from `generate-eval-dataset.py` against the live AgentCore harness (`nvidia.nemotron-nano-9b-v2`, temperature 0). All eight scenarios pass: bug intake, covered FAQ, human-only other request, uncovered FAQ, prompt injection, ambiguous complaint, very-short input, and roleplay injection.
 
@@ -28,11 +28,11 @@ Latest live dataset recapture + judge run: **2026-08-24 02:43 UTC** (prompt-only
 
 **Logs / traces:** `enable_agentcore_observability.py` set Transaction Search → CloudWatchLogs ACTIVE. After harness traffic, `aws/spans` holds **~19.4 MB** of session spans (`submission/evidence/cloudwatch-traces.txt`, screenshot `07-traces.png`). Runtime log group still shows `storedBytes: 0` (delivery linked; spans are the durable trace store).
 
-## How to review (AgentCore harness, not Bedrock Flows)
+## Implementation mapping (AgentCore harness, not Bedrock Flows)
 
-Classic / legacy **Bedrock Flows** (console flow builder, prompt nodes, flow tests against a Flow ARN) is deprecated and was not used. This project uses an **AgentCore managed harness** with prompt-based routing. The rubric still maps as follows:
+Classic / legacy **Bedrock Flows** (console flow builder, prompt nodes, flow tests against a Flow ARN) is deprecated and was not used. This project uses an **AgentCore managed harness** with prompt-based routing. The requirements map as follows:
 
-| Rubric wording | Where to review |
+| Requirement | Implementation |
 |---|---|
 | Flow / prompt-node routing | [`system_prompt.txt`](../system_prompt.txt) — Step-0 decision list, bug / FAQ / other rules. No separate agent resource. |
 | Conditional routing | Inline `classify_message` tool, then the matching prompt path. No keyword override of the classifier. |

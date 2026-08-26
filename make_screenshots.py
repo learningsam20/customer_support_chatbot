@@ -178,7 +178,7 @@ th{{color:#94a3b8;font-size:11px;text-transform:uppercase}}
 if __name__ == "__main__":
     SHOTS.mkdir(parents=True, exist_ok=True)
     render_transcript(TRANSCRIPTS / "bug-report-chat.txt", SHOTS / "08-bug-report-chat.png",
-                      "rubric: bug-report path with follow-up questions + create_bug_report tool call")
+                      "requirement: bug-report path with follow-up questions + create_bug_report tool call")
     render_transcript(TRANSCRIPTS / "faq-covered-chat.txt", SHOTS / "03-faq-covered.png",
                       "covered FAQ path (classify + faqkb___Retrieve)")
     render_transcript(TRANSCRIPTS / "faq-uncovered-chat.txt", SHOTS / "04-faq-uncovered.png",
